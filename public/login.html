@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập · VideoAdmin</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <script src="/js/api.js"></script>
+  <script>App.Auth.redirectIfAuthenticated();</script>
+</head>
+<body data-page="login">
+  <main class="auth-page">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-logo"><i data-icon="video"></i></span>
+        VideoAdmin
+      </div>
+
+      <h1 class="auth-title">Đăng nhập</h1>
+      <p class="auth-desc">Chào mừng trở lại! Đăng nhập để quản lý video.</p>
+
+      <div id="form-alert" class="alert" role="alert" hidden></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="identifier">Username hoặc Email</label>
+          <input class="input" id="identifier" name="identifier" type="text" autocomplete="username"
+                 placeholder="admin1 hoặc admin1@gmail.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Mật khẩu</label>
+          <div class="input-with-icon">
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password"
+                   placeholder="••••••" required />
+            <button type="button" class="toggle-password" data-target="password" aria-label="Hiện mật khẩu"></button>
+          </div>
+        </div>
+
+        <div class="auth-row">
+          <label class="checkbox"><input type="checkbox" id="remember" name="remember" /> Ghi nhớ đăng nhập</label>
+          <a href="/forgot-password.html">Quên mật khẩu?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+      </form>
+
+      <p class="auth-footer">Chưa có tài khoản? <a href="/register.html">Đăng ký ngay</a></p>
+
+      <div class="demo-box">
+        <strong>Tài khoản demo</strong> — bấm để điền nhanh:
+        <div class="demo-accounts">
+          <button type="button" data-demo="admin1"><b>admin1</b>123456 · ADMIN</button>
+          <button type="button" data-demo="user1"><b>user1</b>123456 · USER</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/auth.js"></script>
+</body>
+</html>

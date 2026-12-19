@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phân quyền · VideoAdmin</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+  <script>App.Auth.requireAdmin();</script>
+</head>
+<body data-admin-page="true">
+  <div class="app">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard.html">
+        <span class="brand-logo"><i data-icon="video"></i></span>
+        VideoAdmin
+      </a>
+      <nav class="nav">
+        <div class="nav-label">Tổng quan</div>
+        <a class="nav-link" href="/dashboard.html"><i data-icon="dashboard"></i> Dashboard</a>
+        <div class="nav-label">Quản lý</div>
+        <a class="nav-link" href="/videos.html"><i data-icon="list"></i> List Video</a>
+        <a class="nav-link" href="/permissions.html" data-admin-only hidden><i data-icon="users"></i> Phân quyền</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="role-line"><i data-icon="shield"></i> Quyền: <span data-user-role class="badge">—</span></div>
+        <button class="btn btn-secondary" data-action="logout"><i data-icon="logout"></i> Đăng xuất</button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop"></div>
+
+    <!-- ===== Main ===== -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-ghost btn-icon menu-toggle" aria-label="Mở menu"><i data-icon="menu"></i></button>
+          <div>
+            <h1 class="page-title">Phân quyền</h1>
+            <p class="page-subtitle">Quản lý vai trò ADMIN và USER cho các tài khoản</p>
+          </div>
+        </div>
+        <div class="user-menu">
+          <div class="avatar" data-user-initial>?</div>
+          <div class="user-meta">
+            <strong data-user-name>—</strong>
+            <span data-user-email></span>
+          </div>
+          <button class="btn btn-ghost btn-icon" data-action="logout" title="Đăng xuất" aria-label="Đăng xuất"><i data-icon="logout"></i></button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Thống kê nhanh -->
+        <section class="kpi-grid">
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Tổng tài khoản</div>
+                <div class="kpi-value" id="stat-total"><span class="skeleton"></span></div>
+              </div>
+              <div class="kpi-icon blue"><i data-icon="users"></i></div>
+            </div>
+            <div class="kpi-note">Tài khoản đã đăng ký trong hệ thống</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Quản trị viên (ADMIN)</div>
+                <div class="kpi-value" id="stat-admins"><span class="skeleton"></span></div>
+              </div>
+              <div class="kpi-icon green"><i data-icon="shield"></i></div>
+            </div>
+            <div class="kpi-note">Toàn quyền quản lý video &amp; phân quyền</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Người dùng (USER)</div>
+                <div class="kpi-value" id="stat-users"><span class="skeleton"></span></div>
+              </div>
+              <div class="kpi-icon amber"><i data-icon="lock"></i></div>
+            </div>
+            <div class="kpi-note">Chỉ xem Dashboard &amp; danh sách video</div>
+          </article>
+        </section>
+
+        <!-- Bảng phân quyền -->
+        <section class="card">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <div class="search-box">
+                <i data-icon="search"></i>
+                <label for="search-input" class="sr-only">Tìm kiếm tài khoản</label>
+                <input class="input" id="search-input" type="search" placeholder="Tìm theo username hoặc email..." />
+              </div>
+              <label for="role-filter" class="sr-only">Lọc theo vai trò</label>
+              <select class="select" id="role-filter">
+                <option value="">Tất cả vai trò</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="USER">USER</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th class="col-id">ID</th>
+                  <th>Tài khoản</th>
+                  <th>Email</th>
+                  <th>Vai trò hiện tại</th>
+                  <th class="col-action">Phân quyền</th>
+                </tr>
+              </thead>
+              <tbody id="user-tbody">
+                <tr><td colspan="5" class="empty-state">Đang tải dữ liệu...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-footer">
+            <div id="table-info">&nbsp;</div>
+            <div class="pagination" id="pagination"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/layout.js"></script>
+  <script src="/js/permissions.js"></script>
+</body>
+</html>

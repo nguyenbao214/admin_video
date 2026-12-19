@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>List Video · VideoAdmin</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+  <script>App.Auth.requireAuth();</script>
+</head>
+<body>
+  <div class="app">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard.html">
+        <span class="brand-logo"><i data-icon="video"></i></span>
+        VideoAdmin
+      </a>
+      <nav class="nav">
+        <div class="nav-label">Tổng quan</div>
+        <a class="nav-link" href="/dashboard.html"><i data-icon="dashboard"></i> Dashboard</a>
+        <div class="nav-label">Quản lý</div>
+        <a class="nav-link" href="/videos.html"><i data-icon="list"></i> List Video</a>
+        <a class="nav-link" href="/permissions.html" data-admin-only hidden><i data-icon="users"></i> Phân quyền</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="role-line"><i data-icon="shield"></i> Quyền: <span data-user-role class="badge">—</span></div>
+        <button class="btn btn-secondary" data-action="logout"><i data-icon="logout"></i> Đăng xuất</button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop"></div>
+
+    <!-- ===== Main ===== -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-ghost btn-icon menu-toggle" aria-label="Mở menu"><i data-icon="menu"></i></button>
+          <div>
+            <h1 class="page-title">List Video</h1>
+            <p class="page-subtitle">Quản lý danh sách video trong hệ thống</p>
+          </div>
+        </div>
+        <div class="user-menu">
+          <div class="avatar" data-user-initial>?</div>
+          <div class="user-meta">
+            <strong data-user-name>—</strong>
+            <span data-user-email></span>
+          </div>
+          <button class="btn btn-ghost btn-icon" data-action="logout" title="Đăng xuất" aria-label="Đăng xuất"><i data-icon="logout"></i></button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="card">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <div class="search-box">
+                <i data-icon="search"></i>
+                <label for="search-input" class="sr-only">Tìm kiếm video</label>
+                <input class="input" id="search-input" type="search" placeholder="Tìm kiếm video theo tiêu đề..." />
+              </div>
+              <label for="category-filter" class="sr-only">Lọc theo danh mục</label>
+              <select class="select" id="category-filter">
+                <option value="">Tất cả danh mục</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="add-video-btn" data-admin-only hidden><i data-icon="plus"></i> Thêm video</button>
+            <div class="readonly-note" data-user-only hidden><i data-icon="lock"></i> Tài khoản USER chỉ có quyền xem</div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th class="col-id sortable" data-sort="id">ID</th>
+                  <th class="col-thumb">Thumbnail</th>
+                  <th class="sortable" data-sort="title">Title</th>
+                  <th class="col-views sortable" data-sort="views">Views</th>
+                  <th class="col-action">Action</th>
+                </tr>
+              </thead>
+              <tbody id="video-tbody">
+                <tr><td colspan="5" class="empty-state">Đang tải dữ liệu...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-footer">
+            <div id="table-info">&nbsp;</div>
+            <div class="pagination" id="pagination"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===== Modal Thêm / Sửa video ===== -->
+  <div class="modal" id="video-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="video-modal-title">
+      <form id="video-form" novalidate>
+        <div class="modal-header">
+          <h2 id="video-modal-title">Thêm video</h2>
+          <button type="button" class="btn btn-ghost btn-icon" data-close-modal aria-label="Đóng"><i data-icon="x"></i></button>
+        </div>
+        <div class="modal-body">
+          <div id="video-form-alert" class="alert" role="alert" hidden></div>
+          <input type="hidden" id="video-id" />
+
+          <div class="form-group">
+            <label for="video-title">Tiêu đề <span style="color:var(--danger)">*</span></label>
+            <input class="input" id="video-title" maxlength="200" required placeholder="Nhập tiêu đề video" />
+          </div>
+
+          <div class="thumb-preview-row">
+            <div class="form-group">
+              <label for="video-thumbnail">Thumbnail URL</label>
+              <input class="input" id="video-thumbnail" placeholder="https://... hoặc /images/thumbs/video-1.svg" />
+              <span class="form-hint">Để trống sẽ dùng ảnh mặc định</span>
+            </div>
+            <img class="thumb-preview" id="thumb-preview" src="/images/default-thumb.svg" alt="Xem trước thumbnail" />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="video-category">Danh mục</label>
+              <select class="select" id="video-category">
+                <option value="">— Không có —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="video-status">Trạng thái</label>
+              <select class="select" id="video-status">
+                <option value="PUBLISHED">PUBLISHED - Công khai</option>
+                <option value="DRAFT">DRAFT - Bản nháp</option>
+                <option value="PRIVATE">PRIVATE - Riêng tư</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="video-views">Lượt xem (views)</label>
+              <input class="input" id="video-views" type="number" min="0" step="1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="video-size">Dung lượng (MB)</label>
+              <input class="input" id="video-size" type="number" min="0" step="0.1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="video-duration">Thời lượng (giây)</label>
+              <input class="input" id="video-duration" type="number" min="0" step="1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="video-url">Video URL</label>
+              <input class="input" id="video-url" placeholder="https://..." />
+            </div>
+            <div class="form-group span-2">
+              <label for="video-description">Mô tả</label>
+              <textarea class="textarea" id="video-description" placeholder="Mô tả ngắn về video"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Hủy</button>
+          <button type="submit" class="btn btn-primary" id="video-submit">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== Modal Xác nhận xóa ===== -->
+  <div class="modal" id="delete-modal" hidden>
+    <div class="modal-dialog modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-body">
+        <div class="confirm-icon"><i data-icon="alert"></i></div>
+        <h2 id="delete-modal-title" style="margin:0 0 8px;font-size:17px">Xóa video?</h2>
+        <p style="margin:0;color:var(--text-secondary)">
+          Bạn có chắc muốn xóa vĩnh viễn video <strong id="delete-video-title"></strong>?
+          Toàn bộ lịch sử lượt xem của video cũng sẽ bị xóa. Hành động này không thể hoàn tác.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Hủy</button>
+        <button type="button" class="btn btn-danger" id="confirm-delete-btn"><i data-icon="trash"></i> Xóa video</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/layout.js"></script>
+  <script src="/js/videos.js"></script>
+</body>
+</html>

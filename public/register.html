@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng ký · VideoAdmin</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <script src="/js/api.js"></script>
+  <script>App.Auth.redirectIfAuthenticated();</script>
+</head>
+<body data-page="register">
+  <main class="auth-page">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-logo"><i data-icon="video"></i></span>
+        VideoAdmin
+      </div>
+
+      <h1 class="auth-title">Tạo tài khoản</h1>
+      <p class="auth-desc">Đăng ký tài khoản mới (quyền mặc định: USER).</p>
+
+      <div id="form-alert" class="alert" role="alert" hidden></div>
+
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input class="input" id="username" name="username" type="text" autocomplete="username"
+                 placeholder="vd: nguyenvana" required minlength="3" maxlength="30" />
+          <span class="form-hint">3–30 ký tự: chữ, số, dấu _ hoặc .</span>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="email"
+                 placeholder="ban@gmail.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Mật khẩu</label>
+          <div class="input-with-icon">
+            <input class="input" id="password" name="password" type="password" autocomplete="new-password"
+                   placeholder="Tối thiểu 6 ký tự" required minlength="6" />
+            <button type="button" class="toggle-password" data-target="password" aria-label="Hiện mật khẩu"></button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Xác nhận mật khẩu</label>
+          <div class="input-with-icon">
+            <input class="input" id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password"
+                   placeholder="Nhập lại mật khẩu" required />
+            <button type="button" class="toggle-password" data-target="confirmPassword" aria-label="Hiện mật khẩu"></button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Đăng ký</button>
+      </form>
+
+      <p class="auth-footer">Đã có tài khoản? <a href="/login.html">Đăng nhập</a></p>
+    </section>
+  </main>
+
+  <script src="/js/auth.js"></script>
+</body>
+</html>

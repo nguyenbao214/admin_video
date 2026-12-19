@@ -1,0 +1,102 @@
+/* =========================================================
+   Auth pages: Login / Register / Forgot Password
+   ========================================================= */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  background-color: var(--bg-page);
+  background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 28px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.auth-brand {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 18px; font-weight: 800;
+  margin-bottom: 16px;
+}
+
+.auth-title { margin: 0 0 4px; font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+.auth-desc { margin: 0 0 18px; color: var(--text-secondary); }
+
+.auth-card .form-group { margin-bottom: 12px; }
+
+.auth-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: -4px 0 18px;
+  font-size: 13px;
+}
+.checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-secondary); }
+.checkbox input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+.btn-block { width: 100%; height: 42px; }
+
+.auth-footer { margin-top: 20px; text-align: center; color: var(--text-secondary); font-size: 13.5px; }
+.auth-footer a { font-weight: 600; }
+
+.demo-box {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-page);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.demo-box strong { color: var(--text-primary); }
+.demo-accounts { display: flex; gap: 8px; margin-top: 8px; }
+.demo-accounts button {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  font: inherit; font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+}
+.demo-accounts button:hover { border-color: var(--primary); color: var(--primary); }
+.demo-accounts button b { display: block; color: var(--text-primary); }
+
+.steps { display: flex; gap: 8px; margin-bottom: 20px; }
+.step {
+  flex: 1;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12.5px; font-weight: 600;
+  color: var(--text-muted);
+}
+.step-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--bg-subtle); color: var(--text-muted);
+  font-size: 12px;
+}
+.step.active { color: var(--primary); }
+.step.active .step-num { background: var(--primary); color: #fff; }
+.step.done { color: var(--success); }
+.step.done .step-num { background: var(--success-soft); color: var(--success); }
+
+.token-display {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid #BBF7D0;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 15px; font-weight: 700;
+  color: var(--text-primary);
+}

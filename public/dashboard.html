@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard · VideoAdmin</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+  <script>App.Auth.requireAuth();</script>
+</head>
+<body>
+  <div class="app">
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard.html">
+        <span class="brand-logo"><i data-icon="video"></i></span>
+        VideoAdmin
+      </a>
+      <nav class="nav">
+        <div class="nav-label">Tổng quan</div>
+        <a class="nav-link" href="/dashboard.html"><i data-icon="dashboard"></i> Dashboard</a>
+        <div class="nav-label">Quản lý</div>
+        <a class="nav-link" href="/videos.html"><i data-icon="list"></i> List Video</a>
+        <a class="nav-link" href="/permissions.html" data-admin-only hidden><i data-icon="users"></i> Phân quyền</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="role-line"><i data-icon="shield"></i> Quyền: <span data-user-role class="badge">—</span></div>
+        <button class="btn btn-secondary" data-action="logout"><i data-icon="logout"></i> Đăng xuất</button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop"></div>
+
+    <!-- ===== Main ===== -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-ghost btn-icon menu-toggle" aria-label="Mở menu"><i data-icon="menu"></i></button>
+          <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Tổng quan hiệu suất video của hệ thống</p>
+          </div>
+        </div>
+        <div class="user-menu">
+          <button class="btn btn-secondary btn-sm" id="refresh-btn" title="Tải lại số liệu"><i data-icon="refresh"></i> Làm mới</button>
+          <div class="avatar" data-user-initial>?</div>
+          <div class="user-meta">
+            <strong data-user-name>—</strong>
+            <span data-user-email></span>
+          </div>
+          <button class="btn btn-ghost btn-icon" data-action="logout" title="Đăng xuất" aria-label="Đăng xuất"><i data-icon="logout"></i></button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- KPI cards -->
+        <section class="kpi-grid">
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Tổng số video</div>
+                <div class="kpi-value" id="kpi-videos"><span class="skeleton"></span></div>
+              </div>
+              <div class="kpi-icon blue"><i data-icon="video"></i></div>
+            </div>
+            <div class="kpi-note">Tổng video trong hệ thống</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Tổng lượt xem</div>
+                <div class="kpi-value" id="kpi-views"><span class="skeleton"></span></div>
+              </div>
+              <div class="kpi-icon green"><i data-icon="eye"></i></div>
+            </div>
+            <div class="kpi-note" id="kpi-views-note">Lượt xem tích lũy</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Dung lượng storage</div>
+                <div class="kpi-value" id="kpi-storage"><span class="skeleton"></span></div>
+              </div>
+              <div class="kpi-icon amber"><i data-icon="storage"></i></div>
+            </div>
+            <div>
+              <div class="progress" role="progressbar" aria-label="Dung lượng đã dùng"><div class="progress-bar" id="storage-bar"></div></div>
+              <div class="kpi-note" id="storage-note" style="margin-top:6px">&nbsp;</div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Charts -->
+        <section class="chart-grid">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Top 10 video nhiều lượt xem nhất</h2>
+                <p class="card-subtitle">Xếp hạng theo tổng lượt xem</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap"><canvas id="top-videos-chart" aria-label="Biểu đồ cột top 10 video"></canvas></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Xu hướng lượt xem</h2>
+                <p class="card-subtitle" id="trend-subtitle">&nbsp;</p>
+              </div>
+              <div class="segmented" role="tablist" aria-label="Chọn khoảng thời gian">
+                <button type="button" data-period="week">7 ngày</button>
+                <button type="button" data-period="day" class="active">30 ngày</button>
+                <button type="button" data-period="month">Theo tháng</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap"><canvas id="views-trend-chart" aria-label="Biểu đồ đường lượt xem theo thời gian"></canvas></div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/vendor/chart.js/chart.umd.min.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>
