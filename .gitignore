@@ -5,4 +5,6 @@ database/*.sqlite-wal
 database/*.sqlite-shm
 *.log
 .env
+.dev.vars
+.wrangler/
 supabase/supabase.txt

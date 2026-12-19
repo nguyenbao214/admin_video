@@ -1,11 +1,12 @@
 /**
- * Entry point: Express server phục vụ REST API + file tĩnh trong public/
+ * Entry point (Node.js): Express server phục vụ REST API + file tĩnh trong public/
  * Chạy: npm start  ->  http://localhost:3000
  */
 const path = require('node:path');
 const express = require('express');
 
-const { db } = require('./server/db'); // khởi tạo database + seed lần đầu
+const { db } = require('./server/db');
+const { handleApi } = require('./server/api');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -13,23 +14,25 @@ const PORT = Number(process.env.PORT) || 3000;
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 
-// ----- API -----
-app.get('/api/health', async (req, res) => {
-  await db.get('SELECT 1 AS ok');
-  res.json({ status: 'ok', driver: db.driver });
-});
-app.use('/api/auth', require('./server/routes/auth'));
-app.use('/api/dashboard', require('./server/routes/dashboard'));
-app.use('/api/videos', require('./server/routes/videos'));
-app.use('/api/categories', require('./server/routes/categories'));
-app.use('/api/users', require('./server/routes/users'));
-
-app.use('/api', (req, res) => {
-  res.status(404).json({ error: `Không tìm thấy API: ${req.method} ${req.originalUrl}` });
+// ----- API (dùng chung logic với Cloudflare Worker) -----
+app.use('/api', async (req, res, next) => {
+  try {
+    const out = await handleApi({
+      method: req.method,
+      pathname: req.originalUrl.split('?')[0],
+      query: req.query,
+      headers: req.headers,
+      body: req.body,
+      db,
+      env: process.env,
+    });
+    res.status(out.status).json(out.body);
+  } catch (err) {
+    next(err);
+  }
 });
 
 // ----- Frontend -----
-// Chart.js phục vụ từ node_modules để chạy được cả khi offline
 app.use('/vendor/chart.js', express.static(path.join(__dirname, 'node_modules', 'chart.js', 'dist')));
 app.get('/', (req, res) => res.redirect('/dashboard.html'));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -48,7 +51,6 @@ if (require.main === module) {
   db.ready
     .then(() => {
       const server = app.listen(PORT, (err) => {
-        // Express 5 gọi callback kèm lỗi nếu không mở được cổng
         if (err) return;
         console.log(`\n  Admin Video đang chạy tại: http://localhost:${PORT}`);
         console.log(`  Database: ${db.driver} (${db.location})`);

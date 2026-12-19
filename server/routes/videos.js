@@ -1,11 +1,10 @@
 /**
  * Videos API: list (search / filter / pagination), detail, create, update, delete
  */
-const express = require('express');
-const { db } = require('../db');
+const { createRouter } = require('../router');
 const { requireAuth, requireAdmin } = require('../middleware/authMiddleware');
 
-const router = express.Router();
+const router = createRouter();
 router.use(requireAuth);
 
 const DEFAULT_THUMB = '/images/default-thumb.svg';
@@ -18,10 +17,10 @@ const SELECT_VIDEO = `
   LEFT JOIN video_categories c ON c.id = v.category_id
   LEFT JOIN users u ON u.id = v.uploaded_by`;
 
-const findVideo = (id) => db.get(`${SELECT_VIDEO} WHERE v.id = ?`, [id]);
+const findVideo = (db, id) => db.get(`${SELECT_VIDEO} WHERE v.id = ?`, [id]);
 
 /** Chuẩn hóa & kiểm tra dữ liệu video. `base` là bản ghi hiện tại khi cập nhật. */
-async function validateVideo(body = {}, base = {}) {
+async function validateVideo(db, body = {}, base = {}) {
   const pick = (key) => (body[key] !== undefined ? body[key] : base[key]);
   const errors = [];
 
@@ -86,9 +85,9 @@ router.get('/', async (req, res) => {
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
-  const countRow = await db.get(`SELECT COUNT(*) AS total FROM videos v ${whereSql}`, params);
+  const countRow = await req.db.get(`SELECT COUNT(*) AS total FROM videos v ${whereSql}`, params);
   const total = Number(countRow.total);
-  const items = await db.all(
+  const items = await req.db.all(
     `${SELECT_VIDEO} ${whereSql} ORDER BY ${sort} ${order}, v.id ASC LIMIT ? OFFSET ?`,
     [...params, limit, (page - 1) * limit]
   );
@@ -102,17 +101,17 @@ router.get('/', async (req, res) => {
 // GET /api/videos/:id
 router.get('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  const video = id ? await findVideo(id) : null;
+  const video = id ? await findVideo(req.db, id) : null;
   if (!video) return res.status(404).json({ error: 'Không tìm thấy video' });
   res.json(video);
 });
 
 // POST /api/videos  (ADMIN)
 router.post('/', requireAdmin, async (req, res) => {
-  const { errors, data } = await validateVideo(req.body);
+  const { errors, data } = await validateVideo(req.db, req.body);
   if (errors.length) return res.status(400).json({ error: errors.join('. '), errors });
 
-  const result = await db.run(
+  const result = await req.db.run(
     `INSERT INTO videos (title, description, thumbnail, video_url, file_size_mb, duration_seconds, views, category_id, uploaded_by, status)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
@@ -129,19 +128,19 @@ router.post('/', requireAdmin, async (req, res) => {
     ]
   );
 
-  res.status(201).json(await findVideo(result.lastInsertRowid));
+  res.status(201).json(await findVideo(req.db, result.lastInsertRowid));
 });
 
 // PUT /api/videos/:id  (ADMIN)
 router.put('/:id', requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
-  const current = id ? await db.get('SELECT * FROM videos WHERE id = ?', [id]) : null;
+  const current = id ? await req.db.get('SELECT * FROM videos WHERE id = ?', [id]) : null;
   if (!current) return res.status(404).json({ error: 'Không tìm thấy video' });
 
-  const { errors, data } = await validateVideo(req.body, current);
+  const { errors, data } = await validateVideo(req.db, req.body, current);
   if (errors.length) return res.status(400).json({ error: errors.join('. '), errors });
 
-  await db.run(
+  await req.db.run(
     `UPDATE videos SET title = ?, description = ?, thumbnail = ?, video_url = ?, file_size_mb = ?,
        duration_seconds = ?, views = ?, category_id = ?, status = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`,
@@ -159,13 +158,13 @@ router.put('/:id', requireAdmin, async (req, res) => {
     ]
   );
 
-  res.json(await findVideo(id));
+  res.json(await findVideo(req.db, id));
 });
 
 // DELETE /api/videos/:id  (ADMIN)
 router.delete('/:id', requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
-  const result = id ? await db.run('DELETE FROM videos WHERE id = ?', [id]) : { changes: 0 };
+  const result = id ? await req.db.run('DELETE FROM videos WHERE id = ?', [id]) : { changes: 0 };
   if (!result.changes) return res.status(404).json({ error: 'Không tìm thấy video' });
   res.json({ message: 'Đã xóa video thành công', deletedId: id });
 });

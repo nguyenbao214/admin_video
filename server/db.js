@@ -16,6 +16,7 @@ require('dotenv').config({ quiet: true });
 const fs = require('node:fs');
 const path = require('node:path');
 const bcrypt = require('bcryptjs');
+const { toPgParams, makePgRunner } = require('./pgHelper');
 
 const DB_DIR = path.join(__dirname, '..', 'database');
 const SQLITE_SCHEMA_PATH = path.join(DB_DIR, 'schema.sql');
@@ -26,30 +27,6 @@ const usePostgres =
   Boolean(process.env.DATABASE_URL) &&
   process.env.DB_DRIVER !== 'sqlite' &&
   !process.env.DB_PATH;
-
-/** Chuyển placeholder `?` (SQLite) sang `$1, $2, ...` (PostgreSQL). */
-function toPgParams(sql) {
-  let i = 0;
-  let inQuote = false;
-  let out = '';
-  for (let p = 0; p < sql.length; p++) {
-    const ch = sql[p];
-    if (ch === "'") {
-      if (inQuote && sql[p + 1] === "'") {
-        out += "''";
-        p++;
-        continue;
-      }
-      inQuote = !inQuote;
-      out += ch;
-    } else if (ch === '?' && !inQuote) {
-      out += `$${++i}`;
-    } else {
-      out += ch;
-    }
-  }
-  return out;
-}
 
 /** PRNG có seed cố định để dữ liệu mẫu ổn định giữa các lần reset. */
 function mulberry32(seed) {
@@ -107,37 +84,11 @@ function createPostgresAdapter() {
     max: 10,
   });
 
-  const makeRunner = (client) => ({
-    async exec(sql) {
-      return client.query(sql);
-    },
-    async get(sql, params = []) {
-      const res = await client.query(toPgParams(sql), params);
-      return res.rows[0] || null;
-    },
-    async all(sql, params = []) {
-      const res = await client.query(toPgParams(sql), params);
-      return res.rows;
-    },
-    async run(sql, params = []) {
-      let pgSql = toPgParams(sql);
-      const isInsert = /^\s*insert\b/i.test(pgSql);
-      if (isInsert && !/\breturning\b/i.test(pgSql)) {
-        pgSql = pgSql.replace(/;\s*$/, '') + ' RETURNING id';
-      }
-      const res = await client.query(pgSql, params);
-      return {
-        changes: res.rowCount ?? 0,
-        lastInsertRowid: res.rows?.[0]?.id ?? null,
-      };
-    },
-  });
-
-  const poolRunner = makeRunner(pool);
+  const poolRunner = makePgRunner(pool);
 
   async function transaction(fn) {
     const client = await pool.connect();
-    const tx = makeRunner(client);
+    const tx = makePgRunner(client);
     try {
       await client.query('BEGIN');
       const result = await fn(tx);

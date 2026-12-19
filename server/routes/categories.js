@@ -1,16 +1,15 @@
 /**
  * Categories API
  */
-const express = require('express');
-const { db } = require('../db');
+const { createRouter } = require('../router');
 const { requireAuth } = require('../middleware/authMiddleware');
 
-const router = express.Router();
+const router = createRouter();
 router.use(requireAuth);
 
 // GET /api/categories
 router.get('/', async (req, res) => {
-  const items = await db.all(
+  const items = await req.db.all(
     `SELECT c.id, c.name, c.slug, c.description, COUNT(v.id) AS video_count
      FROM video_categories c
      LEFT JOIN videos v ON v.category_id = c.id

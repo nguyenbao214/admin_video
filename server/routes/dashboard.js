@@ -1,18 +1,15 @@
 /**
  * Dashboard API: summary (KPI), top-videos (bar chart), views-trend (line chart)
  */
-const express = require('express');
-const { db } = require('../db');
+const { createRouter } = require('../router');
 const { requireAuth } = require('../middleware/authMiddleware');
 
-const router = express.Router();
+const router = createRouter();
 router.use(requireAuth);
-
-const STORAGE_QUOTA_GB = Number(process.env.STORAGE_QUOTA_GB) || 50;
 
 // GET /api/dashboard/summary
 router.get('/summary', async (req, res) => {
-  const row = await db.get(
+  const row = await req.db.get(
     `SELECT
        COUNT(*) AS "totalVideos",
        COALESCE(SUM(views), 0) AS "totalViews",
@@ -24,13 +21,13 @@ router.get('/summary', async (req, res) => {
     totalVideos: Number(row.totalVideos),
     totalViews: Number(row.totalViews),
     totalStorageMB: Number(row.totalStorageMB),
-    storageQuotaGB: STORAGE_QUOTA_GB,
+    storageQuotaGB: Number(req.env?.STORAGE_QUOTA_GB) || 50,
   });
 });
 
 // GET /api/dashboard/top-videos
 router.get('/top-videos', async (req, res) => {
-  const items = await db.all(
+  const items = await req.db.all(
     'SELECT id, title, views FROM videos ORDER BY views DESC, id ASC LIMIT 10'
   );
   res.json({ items: items.map((r) => ({ id: r.id, title: r.title, views: Number(r.views) })) });
@@ -61,17 +58,16 @@ router.get('/views-trend', async (req, res) => {
   const period = ['day', 'week', 'month'].includes(raw) ? raw : 'day';
   const labels = buildLabels(period);
 
-  // substr(view_date, 1, 7) tương thích cả SQLite và PostgreSQL
   const rows =
     period === 'month'
-      ? await db.all(
+      ? await req.db.all(
           `SELECT substr(view_date, 1, 7) AS label, SUM(views_count) AS total
            FROM video_view_logs
            WHERE view_date >= ?
            GROUP BY substr(view_date, 1, 7)`,
           [`${labels[0]}-01`]
         )
-      : await db.all(
+      : await req.db.all(
           `SELECT view_date AS label, SUM(views_count) AS total
            FROM video_view_logs
            WHERE view_date >= ?

@@ -1,13 +1,11 @@
 /**
  * Auth API: login, register, forgot-password, reset-password, me
  */
-const express = require('express');
-const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
-const { db } = require('../db');
+const { createRouter } = require('../router');
 const { signToken, requireAuth } = require('../middleware/authMiddleware');
 
-const router = express.Router();
+const router = createRouter();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9_.]{3,30}$/;
@@ -15,6 +13,12 @@ const RESET_TOKEN_TTL_MINUTES = 15;
 
 const publicUser = (u) => ({ id: u.id, username: u.username, email: u.email, role: u.role });
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
+
+function randomSixDigits() {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return 100000 + (buf[0] % 900000);
+}
 
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
@@ -26,7 +30,7 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'Vui lòng nhập tài khoản và mật khẩu' });
   }
 
-  const user = await db.get(
+  const user = await req.db.get(
     'SELECT * FROM users WHERE username = ? OR lower(email) = lower(?)',
     [identifier, identifier]
   );
@@ -37,7 +41,7 @@ router.post('/login', async (req, res) => {
 
   res.json({
     message: 'Đăng nhập thành công',
-    token: signToken(user, remember),
+    token: await signToken(user, remember, req.env),
     user: publicUser(user),
   });
 });
@@ -58,7 +62,7 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự' });
   }
 
-  const exists = await db.get(
+  const exists = await req.db.get(
     'SELECT username, email FROM users WHERE username = ? OR lower(email) = ?',
     [username, email]
   );
@@ -67,12 +71,12 @@ router.post('/register', async (req, res) => {
     return res.status(409).json({ error: `${field} đã được sử dụng` });
   }
 
-  const result = await db.run(
+  const result = await req.db.run(
     "INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, 'USER')",
     [username, email, bcrypt.hashSync(password, 10)]
   );
 
-  const user = await db.get('SELECT * FROM users WHERE id = ?', [result.lastInsertRowid]);
+  const user = await req.db.get('SELECT * FROM users WHERE id = ?', [result.lastInsertRowid]);
   res.status(201).json({ message: 'Đăng ký tài khoản thành công', user: publicUser(user) });
 });
 
@@ -83,23 +87,23 @@ router.post('/forgot-password', async (req, res) => {
     return res.status(400).json({ error: 'Email không đúng định dạng' });
   }
 
-  const user = await db.get('SELECT id, email FROM users WHERE lower(email) = ?', [email]);
+  const user = await req.db.get('SELECT id, email FROM users WHERE lower(email) = ?', [email]);
   if (!user) {
     return res.status(404).json({ error: 'Không tìm thấy tài khoản với email này' });
   }
 
-  await db.run('UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0', [user.id]);
+  await req.db.run('UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0', [user.id]);
 
   let token;
   do {
-    token = `RST-${crypto.randomInt(100000, 1000000)}`;
-  } while (await db.get('SELECT 1 FROM password_resets WHERE token = ?', [token]));
+    token = `RST-${randomSixDigits()}`;
+  } while (await req.db.get('SELECT 1 FROM password_resets WHERE token = ?', [token]));
 
-  const expiresExpr = db.isPostgres
+  const expiresExpr = req.db.isPostgres
     ? `NOW() + INTERVAL '${RESET_TOKEN_TTL_MINUTES} minutes'`
     : `datetime('now', '+${RESET_TOKEN_TTL_MINUTES} minutes')`;
 
-  await db.run(
+  await req.db.run(
     `INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ${expiresExpr})`,
     [user.id, token]
   );
@@ -122,8 +126,8 @@ router.post('/reset-password', async (req, res) => {
     return res.status(400).json({ error: 'Mật khẩu mới phải có ít nhất 6 ký tự' });
   }
 
-  const nowExpr = db.isPostgres ? 'NOW()' : "datetime('now')";
-  const reset = await db.get(
+  const nowExpr = req.db.isPostgres ? 'NOW()' : "datetime('now')";
+  const reset = await req.db.get(
     `SELECT * FROM password_resets WHERE token = ? AND used = 0 AND expires_at > ${nowExpr}`,
     [token]
   );
@@ -131,7 +135,7 @@ router.post('/reset-password', async (req, res) => {
     return res.status(400).json({ error: 'Mã không hợp lệ, đã được sử dụng hoặc đã hết hạn' });
   }
 
-  await db.transaction(async (tx) => {
+  await req.db.transaction(async (tx) => {
     await tx.run(
       'UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       [bcrypt.hashSync(newPassword, 10), reset.user_id]

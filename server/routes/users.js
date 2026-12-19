@@ -3,11 +3,10 @@
  *  - GET /api/users: danh sách tài khoản (tìm kiếm, lọc role, phân trang)
  *  - PATCH /api/users/:id/role: phân quyền tài khoản (USER <-> ADMIN)
  */
-const express = require('express');
-const { db } = require('../db');
+const { createRouter } = require('../router');
 const { requireAuth, requireAdmin } = require('../middleware/authMiddleware');
 
-const router = express.Router();
+const router = createRouter();
 router.use(requireAuth, requireAdmin);
 
 const ROLES = ['ADMIN', 'USER'];
@@ -36,9 +35,9 @@ router.get('/', async (req, res) => {
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
-  const countRow = await db.get(`SELECT COUNT(*) AS total FROM users ${whereSql}`, params);
+  const countRow = await req.db.get(`SELECT COUNT(*) AS total FROM users ${whereSql}`, params);
   const total = Number(countRow.total);
-  const items = await db.all(
+  const items = await req.db.all(
     `SELECT id, username, email, role, created_at, updated_at
      FROM users ${whereSql}
      ORDER BY id ASC
@@ -46,7 +45,7 @@ router.get('/', async (req, res) => {
     [...params, limit, (page - 1) * limit]
   );
 
-  const s = await db.get(
+  const s = await req.db.get(
     `SELECT
        COUNT(*) AS total,
        COALESCE(SUM(CASE WHEN role = 'ADMIN' THEN 1 ELSE 0 END), 0) AS admins,
@@ -79,11 +78,11 @@ router.patch('/:id/role', async (req, res) => {
     return res.status(400).json({ error: 'Không thể tự thay đổi quyền của tài khoản đang đăng nhập' });
   }
 
-  const user = await db.get('SELECT id, username, email, role FROM users WHERE id = ?', [id]);
+  const user = await req.db.get('SELECT id, username, email, role FROM users WHERE id = ?', [id]);
   if (!user) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
 
-  await db.run('UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [role, id]);
-  const updated = await db.get(
+  await req.db.run('UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [role, id]);
+  const updated = await req.db.get(
     'SELECT id, username, email, role, created_at, updated_at FROM users WHERE id = ?',
     [id]
   );
